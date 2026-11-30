@@ -52,37 +52,37 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
     var state by remember { mutableStateOf(GameState()) }
     var showQuitConfirm by remember { mutableStateOf(false) }
 
-    fun toggleEntity(entity:_Entity) {
+    fun toggleEntity(item: Entity) {
         if (state.status != GameStatus.IN_PROGRESS) return
 
         val activeBank = if (state.boatSide == Bank.LEFT) state.leftBank else state.rightBank
 
-        if (state.boatPassengers.contains(entity)) {
-            val updatedBoat = state.boatPassengers - entity
-            val updatedBank = activeBank + entity
+        if (state.boatPassengers.contains(item)) {
+            val updatedBoat = state.boatPassengers - item
+            val updatedBank = activeBank + item
             state = if (state.boatSide == Bank.LEFT) {
                 state.copy(boatPassengers = updatedBoat, leftBank = updatedBank)
             } else {
                 state.copy(boatPassengers = updatedBoat, rightBank = updatedBank)
             }
-        } else if (activeBank.contains(entity)) {
+        } else if (activeBank.contains(item)) {
             if (state.boatPassengers.size >= 2) {
                 state = state.copy(statusMessage = "Boat is full! Max 2 allowed.")
                 return
             }
-            val updatedBoat = state.boatPassengers + entity
-            val updatedBank = activeBank - entity
+            val updatedBoat = state.boatPassengers + item
+            val updatedBank = activeBank - item
             state = if (state.boatSide == Bank.LEFT) {
                 state.copy(
                     boatPassengers = updatedBoat,
                     leftBank = updatedBank,
-                    statusMessage = "${entity.label} boarded the boat."
+                    statusMessage = "${item.label} boarded the boat."
                 )
             } else {
                 state.copy(
                     boatPassengers = updatedBoat,
                     rightBank = updatedBank,
-                    statusMessage = "${entity.label} boarded the boat."
+                    statusMessage = "${item.label} boarded the boat."
                 )
             }
         } else {
@@ -210,14 +210,14 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                     title = "START\n(Left)",
                     entities = state.leftBank,
                     isActive = state.boatSide == Bank.LEFT,
-                    onEntityClick = { entity -> toggleEntity(entity) },
+                    onEntityClick = { selected -> toggleEntity(selected) },
                     modifier = Modifier.weight(1f)
                 )
 
                 RiverArea(
                     boatSide = state.boatSide,
                     passengers = state.boatPassengers,
-                    onPassengerClick = { entity -> toggleEntity(entity) },
+                    onPassengerClick = { selected -> toggleEntity(selected) },
                     modifier = Modifier
                         .weight(1.3f)
                         .fillMaxHeight()
@@ -228,7 +228,7 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                     title = "GOAL\n(Right)",
                     entities = state.rightBank,
                     isActive = state.boatSide == Bank.RIGHT,
-                    onEntityClick = { entity -> toggleEntity(entity) },
+                    onEntityClick = { selected -> toggleEntity(selected) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -354,10 +354,10 @@ private fun BankColumn(
         )
         HorizontalDivider(color = Color(0xFFA5D6A7))
 
-        Entity.entries.filter { entities.contains(it) }.forEach { entity ->
+        Entity.entries.filter { entities.contains(it) }.forEach { current ->
             CharacterChip(
-                entity = entity,
-                onClick = { onEntityClick(entity) }
+                item = current,
+                onClick = { onEntityClick(current) }
             )
         }
     }
@@ -416,7 +416,7 @@ private fun RiverArea(
             } else {
                 passengers.forEach { passenger ->
                     CharacterChip(
-                        entity = passenger,
+                        item = passenger,
                         onClick = { onPassengerClick(passenger) }
                     )
                 }
@@ -427,7 +427,7 @@ private fun RiverArea(
 
 @Composable
 private fun CharacterChip(
-    entity: Entity,
+    item: Entity,
     onClick: () -> Unit
 ) {
     Column(
@@ -446,10 +446,10 @@ private fun CharacterChip(
                 .background(Color(0xFFF5F5F5)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = entity.emoji, fontSize = 22.sp)
+            Text(text = item.emoji, fontSize = 22.sp)
         }
         Text(
-            text = entity.label,
+            text = item.label,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.Black
