@@ -5,11 +5,38 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +58,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
         val activeBank = if (state.boatSide == Bank.LEFT) state.leftBank else state.rightBank
 
         if (state.boatPassengers.contains(entity)) {
-            // Unload from boat back to current riverbank
             val updatedBoat = state.boatPassengers - entity
             val updatedBank = activeBank + entity
             state = if (state.boatSide == Bank.LEFT) {
@@ -40,7 +66,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                 state.copy(boatPassengers = updatedBoat, rightBank = updatedBank)
             }
         } else if (activeBank.contains(entity)) {
-            // Load onto boat (Max 2)
             if (state.boatPassengers.size >= 2) {
                 state = state.copy(statusMessage = "Boat is full! Max 2 allowed.")
                 return
@@ -73,7 +98,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
             return
         }
 
-        // Check if leaving the departing bank causes a danger rule violation
         val departingBank = if (state.boatSide == Bank.LEFT) state.leftBank else state.rightBank
         if (!departingBank.contains(Entity.MAN)) {
             if (departingBank.contains(Entity.LION) && departingBank.contains(Entity.LAMB)) {
@@ -92,13 +116,10 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
             }
         }
 
-        // Cross river and unload everyone onto destination bank
         val nextSide = if (state.boatSide == Bank.LEFT) Bank.RIGHT else Bank.LEFT
         val newLeft = if (nextSide == Bank.LEFT) state.leftBank + state.boatPassengers else state.leftBank
         val newRight = if (nextSide == Bank.RIGHT) state.rightBank + state.boatPassengers else state.rightBank
         val nextMoves = state.moves + 1
-
-        // Check Win Condition
         val isWin = newRight.containsAll(Entity.entries)
 
         state = state.copy(
@@ -108,8 +129,11 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
             boatSide = nextSide,
             moves = nextMoves,
             status = if (isWin) GameStatus.WON else GameStatus.IN_PROGRESS,
-            statusMessage = if (isWin) "Victory! Everyone crossed safely in $nextMoves trips!"
-            else "Arrived at ${nextSide.name} bank. Select next passenger."
+            statusMessage = if (isWin) {
+                "Victory! Everyone crossed safely in $nextMoves trips!"
+            } else {
+                "Arrived at ${nextSide.name} bank. Select next passenger."
+            }
         )
     }
     Scaffold(
@@ -160,7 +184,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Status Banner
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -176,7 +199,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                 )
             }
 
-            // Main Playfield: Left Bank | River & Boat | Right Bank
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -184,37 +206,33 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                     .padding(vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left Bank
                 BankColumn(
                     title = "START\n(Left)",
                     entities = state.leftBank,
                     isActive = state.boatSide == Bank.LEFT,
-                    onEntityClick = { toggleEntity(it) },
+                    onEntityClick = { entity -> toggleEntity(entity) },
                     modifier = Modifier.weight(1f)
                 )
 
-                // River Channel
                 RiverArea(
                     boatSide = state.boatSide,
                     passengers = state.boatPassengers,
-                    onPassengerClick = { toggleEntity(it) },
+                    onPassengerClick = { entity -> toggleEntity(entity) },
                     modifier = Modifier
                         .weight(1.3f)
                         .fillMaxHeight()
                         .padding(horizontal = 8.dp)
                 )
 
-                // Right Bank
                 BankColumn(
                     title = "GOAL\n(Right)",
                     entities = state.rightBank,
                     isActive = state.boatSide == Bank.RIGHT,
-                    onEntityClick = { toggleEntity(it) },
+                    onEntityClick = { entity -> toggleEntity(entity) },
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            // Action Footer
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -228,7 +246,11 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = if (state.boatSide == Bank.LEFT) "Row Across to Right ➔" else "⬅ Row Back to Left",
+                        text = if (state.boatSide == Bank.LEFT) {
+                            "Row Across to Right ➔"
+                        } else {
+                            "⬅ Row Back to Left"
+                        },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -243,8 +265,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
             }
         }
     }
-
-        // Game Over / Win / Pause Modal Dialogs
     if (state.status != GameStatus.IN_PROGRESS) {
         val (title, body) = when (state.status) {
             GameStatus.WON -> "🎉 You Won!" to "All characters crossed safely in ${state.moves} trips."
@@ -303,7 +323,6 @@ fun RiverCrossingApp(onQuitApp: () -> Unit) {
         )
     }
 }
-
 @Composable
 private fun BankColumn(
     title: String,
@@ -336,7 +355,10 @@ private fun BankColumn(
         HorizontalDivider(color = Color(0xFFA5D6A7))
 
         Entity.entries.filter { entities.contains(it) }.forEach { entity ->
-            CharacterChip(entity = entity, onClick = { onEntityClick(entity) })
+            CharacterChip(
+                entity = entity,
+                onClick = { onEntityClick(entity) }
+            )
         }
     }
 }
@@ -365,7 +387,6 @@ private fun RiverArea(
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Animated Boat Card positioned vertically according to active side
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -394,7 +415,10 @@ private fun RiverArea(
                 )
             } else {
                 passengers.forEach { passenger ->
-                    CharacterChip(entity = passenger, onClick = { onPassengerClick(passenger) })
+                    CharacterChip(
+                        entity = passenger,
+                        onClick = { onPassengerClick(passenger) }
+                    )
                 }
             }
         }
@@ -402,7 +426,10 @@ private fun RiverArea(
 }
 
 @Composable
-private fun CharacterChip(entity:_Entity,_onClick:_()_->_Unit) {
+private fun CharacterChip(
+    entity: Entity,
+    onClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
